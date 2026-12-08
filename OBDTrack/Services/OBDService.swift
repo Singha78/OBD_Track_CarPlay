@@ -73,7 +73,7 @@ final class OBDService: ObservableObject {
             connectionType = type
             if type == .simulator {
                 status = .connected("Mode Simulateur")
-                appendLog(direction: "SYS", "Mode Simulateur OBD activé")
+                appendLog(direction: "SYS", message: "Mode Simulateur OBD activé")
             }
         }
     }
@@ -133,14 +133,14 @@ final class OBDService: ObservableObject {
         isInitialized = false
         currentPendingPID = nil
         initCommands = ["ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0"]
-        appendLog(direction: "SYS", "Initialisation ELM327...")
+        appendLog(direction: "SYS", message: "Initialisation ELM327...")
         sendNextInitCommand()
     }
 
     private func sendNextInitCommand() {
         guard !initCommands.isEmpty else {
             isInitialized = true
-            appendLog(direction: "SYS", "ELM327 prêt — lecture télémétrie en cours")
+            appendLog(direction: "SYS", message: "ELM327 prêt — lecture télémétrie en cours")
             sendNextPID()
             return
         }
