@@ -1,0 +1,63 @@
+name: OBDTrack
+options:
+  bundleIdPrefix: com.obdtrack
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: NO
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: NO
+    INFOPLIST_KEY_UIApplicationSceneManifest_Generation: NO
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: ""
+    PROVISIONING_PROFILE_SPECIFIER: ""
+
+targets:
+  OBDTrack:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: OBDTrack
+        excludes:
+          - "**/*.md"
+          - "Resources/Info.plist"
+          - "Resources/OBDTrack.entitlements"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.obdtrack.app
+        PRODUCT_NAME: OBDTrack
+        INFOPLIST_FILE: OBDTrack/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: OBDTrack/Resources/OBDTrack.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    frameworks:
+      - sdk: CarPlay.framework
+      - sdk: CoreBluetooth.framework
+      - sdk: CoreLocation.framework
+      - sdk: Network.framework
+      - sdk: MapKit.framework
+      - sdk: Charts.framework
+      - sdk: UniformTypeIdentifiers.framework
+
+schemes:
+  OBDTrack:
+    build:
+      targets:
+        OBDTrack: all
+    run:
+      config: Debug
+    archive:
+      config: Release

@@ -1,0 +1,91 @@
+name: Build OBDTrack Unsigned IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      carplay_entitlement:
+        description: "Type d'entitlement CarPlay à embarquer"
+        required: true
+        default: "carplay-maps"
+        type: choice
+        options:
+          - carplay-maps
+          - carplay-driving-task
+          - none
+      bundle_id:
+        description: "Bundle Identifier (optionnel, laissez com.obdtrack.app par défaut)"
+        required: false
+        default: "com.obdtrack.app"
+        type: string
+
+jobs:
+  build-ipa:
+    name: Build iOS IPA for Sideloadly
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CarPlay entitlement & Bundle ID
+        run: |
+          ENTITLEMENT="${{ github.event.inputs.carplay_entitlement || 'carplay-maps' }}"
+          BUNDLE_ID="${{ github.event.inputs.bundle_id || 'com.obdtrack.app' }}"
+
+          echo "Using CarPlay entitlement: $ENTITLEMENT"
+          echo "Using Bundle ID: $BUNDLE_ID"
+
+          if [ "$ENTITLEMENT" = "carplay-maps" ]; then
+            printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>com.apple.developer.carplay-maps</key>\n\t<true/>\n</dict>\n</plist>\n' > OBDTrack/Resources/OBDTrack.entitlements
+          elif [ "$ENTITLEMENT" = "carplay-driving-task" ]; then
+            printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>com.apple.developer.carplay-driving-task</key>\n\t<true/>\n</dict>\n</plist>\n' > OBDTrack/Resources/OBDTrack.entitlements
+          else
+            printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict/>\n</plist>\n' > OBDTrack/Resources/OBDTrack.entitlements
+          fi
+
+          if [ "$BUNDLE_ID" != "com.obdtrack.app" ]; then
+            sed -i '' "s/com.obdtrack.app/$BUNDLE_ID/g" project.yml
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Build Unsigned Release .app
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project OBDTrack.xcodeproj \
+            -scheme OBDTrack \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package Unsigned .ipa
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/OBDTrack.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "OBDTrack.app not found at $APP_PATH"
+            exit 1
+          fi
+
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r -y OBDTrack-unsigned.ipa Payload
+          rm -rf Payload
+          ls -lh OBDTrack-unsigned.ipa
+
+      - name: Upload OBDTrack IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OBDTrack-IPA-${{ github.event.inputs.carplay_entitlement || 'carplay-maps' }}
+          path: OBDTrack-unsigned.ipa
+          retention-days: 30
